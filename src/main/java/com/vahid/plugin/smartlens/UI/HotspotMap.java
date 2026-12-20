@@ -150,7 +150,9 @@ class HotspotMap extends ChartComponent<HotspotDto> {
         g.fillRect(x, plot.y, plot.x + plot.width - x, bottom - plot.y);
         String label = "Needs attention";
         g.setColor(ChartColors.mutedInk());
-        g.drawString(label, plot.x + plot.width - metrics.stringWidth(label) - JBUI.scale(4), bottom - JBUI.scale(4));
+        // Top-right corner: the farthest point from where most bubbles sit
+        g.drawString(label, plot.x + plot.width - metrics.stringWidth(label) - JBUI.scale(4),
+                plot.y + metrics.getAscent() + JBUI.scale(2));
     }
 
     private static void paintAxes(Graphics2D g, Rectangle plot, Rectangle data, int maxCommits, FontMetrics metrics) {
