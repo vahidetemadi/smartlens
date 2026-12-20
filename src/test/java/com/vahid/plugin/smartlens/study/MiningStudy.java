@@ -68,20 +68,21 @@ class MiningStudy {
         report.append("| Repository | Commits | Agent commits | Agent share of added code lines | Developer vocabulary | Agent features | New to developer | Top new features |\n");
         report.append("|---|---|---|---|---|---|---|---|\n");
         StringBuilder risk = new StringBuilder("\n## Risk ranking\n\n");
-        risk.append("| Repository | Candidate files | Overlap@10 with churn | Top-10 with >50% AI | Test-window fix commits | Base rate | P@10 churn | P@10 recent churn | P@10 SmartLens |\n");
-        risk.append("|---|---|---|---|---|---|---|---|---|\n");
+        risk.append("| Repository | Candidate files | Overlap@10 with churn | Top-10 with >50% AI | Test-window fix commits | Fixed candidates | Base rate | Best P@10 | P@10 churn | P@10 recent churn | P@10 SmartLens | R@10 churn | R@10 recent churn | R@10 SmartLens |\n");
+        risk.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+        StringBuilder details = new StringBuilder("\n## Details\n\n");
 
         for (String repository : System.getProperty("smartlens.study.repos").split(",")) {
-            analyze(Path.of(repository.trim()), report, risk);
+            analyze(Path.of(repository.trim()), report, risk, details);
         }
 
         Path output = Path.of("build/study/mining.md");
         Files.createDirectories(output.getParent());
-        Files.writeString(output, report.append(risk).toString(), StandardCharsets.UTF_8);
+        Files.writeString(output, report.append(risk).append(details).toString(), StandardCharsets.UTF_8);
         System.out.println(report);
     }
 
-    private void analyze(Path repository, StringBuilder report, StringBuilder risk) throws Exception {
+    private void analyze(Path repository, StringBuilder report, StringBuilder risk, StringBuilder details) throws Exception {
         String name = repository.getFileName().toString().replaceFirst("_", "/");
         List<CommitInfoDto> commits = new ArrayList<>(GitLogParser.parseLog(git(repository, "log", "--no-merges", "--no-renames",
                 "--no-color", "--no-ext-diff", "--no-textconv", "--max-count=" + MAX_COMMITS, "-p", "--unified=0",
@@ -185,13 +186,36 @@ class MiningStudy {
         List<String> topChurn = byChurn.stream().limit(TOP_K).toList();
         long overlap = topRisk.stream().filter(topChurn::contains).count();
         long aiHeavy = byRisk.stream().limit(TOP_K).filter(file -> file.agentShare() > 0.5).count();
-        double baseRate = candidates.isEmpty() ? 0 : (double) candidates.stream().filter(file -> fixedFiles.contains(file.getPath())).count() / candidates.size();
-        risk.append(String.format(Locale.ROOT, "| %s | %d | %d/%d | %d | %d | %.2f | %.2f | %.2f | %.2f |%n",
-                name, candidates.size(), overlap, Math.min(TOP_K, candidates.size()), aiHeavy, fixCommits.size(), baseRate,
-                precision(topChurn, fixedFiles), precision(byRecentChurn.stream().limit(TOP_K).toList(), fixedFiles),
-                precision(topRisk, fixedFiles)));
+        long relevant = candidates.stream().filter(file -> fixedFiles.contains(file.getPath())).count();
+        double baseRate = candidates.isEmpty() ? 0 : (double) relevant / candidates.size();
+        // A perfect ranking puts every fixed file first: the precision it can reach is capped by how many there are
+        int k = Math.min(TOP_K, candidates.size());
+        double bestPrecision = k == 0 ? 0 : (double) Math.min(k, relevant) / k;
+        List<String> topRecent = byRecentChurn.stream().limit(TOP_K).toList();
+        risk.append(String.format(Locale.ROOT, "| %s | %d | %d/%d | %d | %d | %d | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |%n",
+                name, candidates.size(), overlap, k, aiHeavy, fixCommits.size(), relevant, baseRate, bestPrecision,
+                precision(topChurn, fixedFiles), precision(topRecent, fixedFiles), precision(topRisk, fixedFiles),
+                recall(topChurn, fixedFiles, candidates), recall(topRecent, fixedFiles, candidates),
+                recall(topRisk, fixedFiles, candidates)));
+
+        // Why the numbers look the way they do: size of each test-window fix commit, files of the agent commits
+        details.append("### ").append(name).append("\n\n");
+        for (CommitInfoDto fix : fixCommits) {
+            long candidateFiles = fix.files().stream().filter(file -> candidates.stream().anyMatch(c -> c.getPath().equals(file.path()))).count();
+            details.append(String.format(Locale.ROOT, "- fix %s touches %d files (%d candidates): %s%n",
+                    fix.shortHash(), fix.files().size(), candidateFiles, subjects.getOrDefault(fix.hash(), "")));
+        }
+        commits.stream().filter(agentMatcher::isAgentCommit).limit(3).forEach(agentCommit -> details.append(String.format(Locale.ROOT,
+                "- agent commit %s files: %s%n", agentCommit.shortHash(),
+                agentCommit.files().stream().map(FileChangeDto::path).limit(8).collect(Collectors.joining(", ")))));
+        details.append("\n");
         System.out.printf("%s: persona=%s emails=%s split=%s%n", name, persona, personaEmails,
                 commits.isEmpty() ? "-" : java.time.Instant.ofEpochSecond(commits.get(Math.min(split, commits.size() - 1)).authorEpochSeconds()));
+    }
+
+    private static double recall(List<String> ranking, Set<String> fixedFiles, List<FileHistoryStats> candidates) {
+        long relevant = candidates.stream().filter(file -> fixedFiles.contains(file.getPath())).count();
+        return relevant == 0 ? 0 : (double) ranking.stream().filter(fixedFiles::contains).count() / relevant;
     }
 
     private static double precision(List<String> ranking, Set<String> relevant) {
