@@ -5,7 +5,7 @@ agent and which came from you. From that it shows three views:
 
 | Tab | Question it answers |
 |---|---|
-| **Learn** | Which skills (APIs, language features, annotations) did AI agents use that never appear in *your own* commits? |
+| **Learn** | Which features (APIs, language features, annotations) did AI agents use that never appear in *your own* commits? |
 | **Understand** | Which pending changes should I review first? Double-click a row to open the diff. |
 | **Risk** | Which files changed often, were mostly written by AI, and are ones I barely know (regression hotspots)? |
 
@@ -65,7 +65,7 @@ risk = 100 * churn * (0.4 + 0.3 * agentShare + 0.3 * (1 - familiarity)) * (0.85 
     churn = log(1 + commits) / log(1 + maxCommits)
 ```
 
-The "skills" in **Learn** are features found in lines added by agent commits and agent-made pending changes,
+The features in **Learn** are those found in lines added by agent commits and agent-made pending changes,
 minus the features found in lines added by your own commits (matched by `git config user.email`).
 
 ## Known limitations (phase 1)
@@ -74,7 +74,7 @@ minus the features found in lines added by your own commits (matched by `git con
   developer edits unless they report through the hook log.
 - External formatters or code generators that run outside the IDE count as agent edits.
 - Commits are attributed as a whole. A commit co-authored by an agent counts as agent work.
-- Skill extraction is lexical and tuned for Java and Kotlin.
+- Feature extraction is lexical and tuned for Java and Kotlin.
 
 ## Build
 

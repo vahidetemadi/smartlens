@@ -133,12 +133,12 @@ public class SmartLensEndToEndTest extends SmartLensRepositoryTestCase {
         assertEquals(ChangeOrigin.AGENT, report.reviewItems().get(0).origin());
         assertEquals(ChangeOrigin.DEVELOPER, report.reviewItems().get(report.reviewItems().size() - 1).origin());
 
-        // Learn: agent skills that the developer never used; the developer's own Optional is not reported
-        List<String> skills = report.learningItems().stream().map(LearningItemDto::feature).toList();
-        assertTrue(skills.toString(), skills.containsAll(List.of(
+        // Learn: agent features that the developer never used; the developer's own Optional is not reported
+        List<String> features = report.learningItems().stream().map(LearningItemDto::feature).toList();
+        assertTrue(features.toString(), features.containsAll(List.of(
                 "Record", "Sealed type", "Pattern matching for instanceof", "java.util.concurrent.CompletableFuture")));
-        assertFalse(skills.toString(), skills.contains("Optional"));
-        assertFalse(skills.toString(), skills.contains("java.util.Optional"));
+        assertFalse(features.toString(), features.contains("Optional"));
+        assertFalse(features.toString(), features.contains("java.util.Optional"));
 
         // Risk: Dev.java changed in two commits, written by the developer only
         HotspotDto devHotspot = report.hotspots().stream()

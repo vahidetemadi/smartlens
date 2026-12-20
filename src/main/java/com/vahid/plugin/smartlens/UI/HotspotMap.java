@@ -82,6 +82,7 @@ class HotspotMap extends ChartComponent<HotspotDto> {
         int maxCommits = hotspots.stream().mapToInt(HotspotDto::commits).max().orElse(1);
         double maxRisk = hotspots.stream().mapToDouble(HotspotDto::risk).max().orElse(1);
 
+        paintAttentionZone(g, plot, data, metrics);
         paintAxes(g, plot, data, maxCommits, metrics);
         paintLegend(g, width, metrics);
 
@@ -136,6 +137,20 @@ class HotspotMap extends ChartComponent<HotspotDto> {
             g.setColor(ChartColors.ink());
             g.drawString(text, textX, baseline);
         }
+    }
+
+    /**
+     * Shades the quadrant that needs the most attention: the busier half of the commit axis (log scale) and at
+     * least 50% written by AI. Drawn first, so gridlines and bubbles stay on top.
+     */
+    private static void paintAttentionZone(Graphics2D g, Rectangle plot, Rectangle data, FontMetrics metrics) {
+        int x = data.x + data.width / 2;
+        int bottom = data.y + data.height / 2;
+        g.setColor(ChartColors.ATTENTION_ZONE);
+        g.fillRect(x, plot.y, plot.x + plot.width - x, bottom - plot.y);
+        String label = "Needs attention";
+        g.setColor(ChartColors.mutedInk());
+        g.drawString(label, plot.x + plot.width - metrics.stringWidth(label) - JBUI.scale(4), bottom - JBUI.scale(4));
     }
 
     private static void paintAxes(Graphics2D g, Rectangle plot, Rectangle data, int maxCommits, FontMetrics metrics) {

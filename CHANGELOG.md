@@ -8,8 +8,12 @@ The `[Unreleased]` section is shown as the plugin's change notes and is renamed 
 ## Unreleased
 
 ### Added
+- Review priority levels (High / Medium / Low) in Understand; the exact score stays in its own column.
+- Hotspot map: shaded "Needs attention" zone (high churn, mostly written by AI).
 
 ### Changed
+- "Skills" are now called "features" (APIs, language features, annotations), to avoid confusion with agent skills.
+- Overview shows three headline numbers, one per view; the agent-assisted commit share moved out of the dashboard.
 
 ### Fixed
 

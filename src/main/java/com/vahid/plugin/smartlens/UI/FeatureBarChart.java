@@ -27,14 +27,14 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Magnitude: the skills agents used most that are new to the developer, as horizontal bars (one hue).
+ * Magnitude: the features agents used most that are new to the developer, as horizontal bars (one hue).
  */
-class SkillBarChart extends ChartComponent<LearningItemDto> {
+class FeatureBarChart extends ChartComponent<LearningItemDto> {
     static final int MAX_BARS = 8;
 
     private List<LearningItemDto> items = List.of();
 
-    SkillBarChart(Consumer<LearningItemDto> onOpen) {
+    FeatureBarChart(Consumer<LearningItemDto> onOpen) {
         super(onOpen);
     }
 
@@ -51,7 +51,7 @@ class SkillBarChart extends ChartComponent<LearningItemDto> {
     @Override
     protected void paintChart(Graphics2D g, int width, int height) {
         if (items.isEmpty()) {
-            paintEmpty(g, width, height, "No new skills found");
+            paintEmpty(g, width, height, "No new features found");
             return;
         }
         FontMetrics metrics = g.getFontMetrics();
@@ -65,7 +65,7 @@ class SkillBarChart extends ChartComponent<LearningItemDto> {
         int radius = JBUI.scale(4);
 
         int y = JBUI.scale(2);
-        // Only whole rows: the list is ranked, so the rows that fit are the most used skills
+        // Only whole rows: the list is ranked, so the rows that fit are the most used features
         int visibleRows = Math.max(1, Math.min(items.size(), (height - y) / rowHeight));
         for (LearningItemDto item : items.subList(0, visibleRows)) {
             int baseline = y + (rowHeight + metrics.getAscent()) / 2 - JBUI.scale(1);

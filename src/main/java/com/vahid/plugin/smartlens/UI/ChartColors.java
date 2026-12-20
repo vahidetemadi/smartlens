@@ -34,6 +34,8 @@ final class ChartColors {
     static final JBColor CARD_SURFACE = new JBColor(0xffffff, 0x1e1f22);
     static final JBColor HAIRLINE = new JBColor(0xe1e0d9, 0x393b40);
     static final JBColor AXIS = new JBColor(0xc3c2b7, 0x4e5157);
+    /** Background of the hotspot map's attention zone (high churn, mostly written by AI): a faint warm tint. */
+    static final JBColor ATTENTION_ZONE = new JBColor(0xfdf3ec, 0x33291f);
 
     private ChartColors() {
     }

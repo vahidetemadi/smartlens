@@ -18,6 +18,7 @@ package com.vahid.plugin.smartlens.analysis;
 import com.vahid.plugin.smartlens.dto.CommitInfoDto;
 import com.vahid.plugin.smartlens.dto.FileChangeDto;
 import com.vahid.plugin.smartlens.value.ChangeOrigin;
+import com.vahid.plugin.smartlens.value.ReviewLevel;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -64,6 +65,17 @@ class ScoringTest {
         assertThat(RiskScorer.risk(churn, 0.0, 1.0, 1)).isEqualTo(34.0);
         assertThat(RiskScorer.risk(stats, 2)).isBetween(34.0, 100.0);
         assertThat(RiskScorer.churn(0, 10)).isZero();
+    }
+
+    @Test
+    void test_given_priorities_when_leveled_then_agentChangesAreHighAndSmallOwnEditsLow() {
+        assertThat(ReviewLevel.of(ReviewPrioritizer.priority(ChangeOrigin.AGENT, 33, 0, 0.0))).isEqualTo(ReviewLevel.HIGH);
+        assertThat(ReviewLevel.of(ReviewPrioritizer.priority(ChangeOrigin.AGENT, 4, 0, 0.57))).isEqualTo(ReviewLevel.HIGH);
+        assertThat(ReviewLevel.of(ReviewPrioritizer.priority(ChangeOrigin.MIXED, 20, 5, 0.5))).isEqualTo(ReviewLevel.MEDIUM);
+        assertThat(ReviewLevel.of(ReviewPrioritizer.priority(ChangeOrigin.DEVELOPER, 1, 0, 1.0))).isEqualTo(ReviewLevel.LOW);
+        assertThat(ReviewLevel.of(60.0)).isEqualTo(ReviewLevel.HIGH);
+        assertThat(ReviewLevel.of(59.9)).isEqualTo(ReviewLevel.MEDIUM);
+        assertThat(ReviewLevel.of(29.9)).isEqualTo(ReviewLevel.LOW);
     }
 
     @Test

@@ -65,7 +65,7 @@ class MiningStudy {
     @Test
     void run() throws Exception {
         StringBuilder report = new StringBuilder("# SmartLens mining study\n\n");
-        report.append("| Repository | Commits | Agent commits | Agent share of added code lines | Developer vocabulary | Agent features | New to developer | Top new skills |\n");
+        report.append("| Repository | Commits | Agent commits | Agent share of added code lines | Developer vocabulary | Agent features | New to developer | Top new features |\n");
         report.append("|---|---|---|---|---|---|---|---|\n");
         StringBuilder risk = new StringBuilder("\n## Risk ranking\n\n");
         risk.append("| Repository | Candidate files | Overlap@10 with churn | Top-10 with >50% AI | Test-window fix commits | Base rate | P@10 churn | P@10 recent churn | P@10 SmartLens |\n");
@@ -131,12 +131,12 @@ class MiningStudy {
             }
         }
         List<LearningItemDto> novel = learningAnalyzer.novelItems(Integer.MAX_VALUE);
-        String topSkills = novel.stream().limit(4)
+        String topFeatures = novel.stream().limit(4)
                 .map(item -> item.feature() + " (" + item.occurrences() + ")")
                 .collect(Collectors.joining(", "));
         report.append(String.format(Locale.ROOT, "| %s | %d | %d (%.0f%%) | %.0f%% | %d | %d | %d | %s |%n",
                 name, commits.size(), agentCommits, percent(agentCommits, commits.size()), percent(agentCodeLines, addedCodeLines),
-                learningAnalyzer.developerVocabularySize(), agentFeatures.size(), novel.size(), topSkills));
+                learningAnalyzer.developerVocabularySize(), agentFeatures.size(), novel.size(), topFeatures));
 
         // Risk: rank on the first 80% of the history, check against fix commits in the remaining 20%
         int split = (int) Math.round(commits.size() * TRAIN_SHARE);

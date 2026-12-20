@@ -16,6 +16,7 @@
 package com.vahid.plugin.smartlens.dto;
 
 import com.vahid.plugin.smartlens.value.ChangeOrigin;
+import com.vahid.plugin.smartlens.value.ReviewLevel;
 
 /**
  * A file with pending changes, ranked by how much it deserves to be reviewed.
@@ -26,4 +27,7 @@ public record ReviewItemDto(String path,
                             int linesDeleted,
                             double familiarity,
                             double priority) {
+    public ReviewLevel level() {
+        return ReviewLevel.of(priority);
+    }
 }

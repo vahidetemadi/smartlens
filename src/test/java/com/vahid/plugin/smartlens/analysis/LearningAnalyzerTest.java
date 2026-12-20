@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LearningAnalyzerTest {
 
     @Test
-    void test_given_agentAndDeveloperLines_when_novelItemsRequested_then_onlyUnknownSkillsAreRankedByUse() {
+    void test_given_agentAndDeveloperLines_when_novelItemsRequested_then_onlyUnknownFeaturesAreRankedByUse() {
         LearningAnalyzer analyzer = new LearningAnalyzer(new FeatureExtractor(Set.of("java")));
         analyzer.addDeveloperLines("/r/Dev.java", List.of("return Optional.of(x);", "import java.util.List;"));
         analyzer.addDeveloperLines("/r/notes.md", List.of("public record Ignored(int a) {}"));
@@ -48,7 +48,7 @@ class LearningAnalyzerTest {
     }
 
     @Test
-    void test_given_importOfProjectPackage_when_novelItemsRequested_then_itIsNotASkill() {
+    void test_given_importOfProjectPackage_when_novelItemsRequested_then_itIsNotAFeature() {
         LearningAnalyzer analyzer = new LearningAnalyzer(new FeatureExtractor(Set.of("java", "kt")));
         analyzer.addDeveloperLines("/r/Dev.java", List.of("package com.acme.core;"));
         analyzer.addAgentLines("/r/data/Track.kt", List.of("package com.acme.data"), "commit abc");

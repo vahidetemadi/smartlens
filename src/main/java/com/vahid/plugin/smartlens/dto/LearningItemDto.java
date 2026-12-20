@@ -18,7 +18,7 @@ package com.vahid.plugin.smartlens.dto;
 import com.vahid.plugin.smartlens.value.FeatureCategory;
 
 /**
- * A skill used by an AI agent that never appeared in the developer's own commits.
+ * A feature (API, language feature or annotation) used by an AI agent that never appeared in the developer's own commits.
  */
 public record LearningItemDto(String feature,
                               FeatureCategory category,

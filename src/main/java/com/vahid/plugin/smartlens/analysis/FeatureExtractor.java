@@ -29,7 +29,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Lexical, language-light extraction of "skills" (imported APIs, annotations and language features)
+ * Lexical, language-light extraction of features (imported APIs, annotations and language features)
  * from source lines. It works on diff fragments, where a full parse (PSI) is not possible.
  */
 public final class FeatureExtractor {

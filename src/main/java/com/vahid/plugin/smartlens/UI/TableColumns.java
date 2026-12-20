@@ -38,6 +38,13 @@ final class TableColumns {
         return column(name, value, Comparator.comparing(value, String.CASE_INSENSITIVE_ORDER), null);
     }
 
+    /**
+     * A level (e.g. High/Medium/Low) shown as text but sorted by the score behind it.
+     */
+    static <T> ColumnInfo<T, String> level(String name, Function<T, String> label, ToDoubleFunction<T> score) {
+        return column(name, label, Comparator.comparingDouble(score), "Medium");
+    }
+
     static <T> ColumnInfo<T, String> number(String name, ToIntFunction<T> value) {
         return column(name, item -> String.valueOf(value.applyAsInt(item)), Comparator.comparingInt(value), "00000");
     }

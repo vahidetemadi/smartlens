@@ -24,6 +24,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.util.ui.ColumnInfo;
 import com.vahid.plugin.smartlens.dto.ReviewItemDto;
 import com.vahid.plugin.smartlens.dto.SmartLensReportDto;
+import com.vahid.plugin.smartlens.value.ReviewLevel;
 
 import java.util.List;
 
@@ -35,12 +36,14 @@ public class UnderstandPanel extends ReportTablePanel<ReviewItemDto> {
     @SuppressWarnings("unchecked")
     public UnderstandPanel(Project project) {
         super(project, new ColumnInfo[]{
-                TableColumns.<ReviewItemDto>score("Priority", ReviewItemDto::priority),
+                // Level first for a quick read; the score column keeps the exact value
+                TableColumns.<ReviewItemDto>level("Priority", item -> item.level().getDisplayName(), ReviewItemDto::priority),
                 TableColumns.<ReviewItemDto>text("File", item -> displayPath(project, item.path())),
                 TableColumns.<ReviewItemDto>text("Changed by", item -> item.origin().getDisplayName()),
                 TableColumns.<ReviewItemDto>number("+", ReviewItemDto::linesAdded),
                 TableColumns.<ReviewItemDto>number("−", ReviewItemDto::linesDeleted),
-                TableColumns.<ReviewItemDto>percent("Your familiarity", ReviewItemDto::familiarity)
+                TableColumns.<ReviewItemDto>percent("Your familiarity", ReviewItemDto::familiarity),
+                TableColumns.<ReviewItemDto>score("Score", ReviewItemDto::priority)
         }, "No pending changes.");
     }
 
@@ -52,8 +55,9 @@ public class UnderstandPanel extends ReportTablePanel<ReviewItemDto> {
     @Override
     protected String summary(SmartLensReportDto report) {
         long agentFiles = report.reviewItems().stream().filter(item -> item.origin().involvesAgent()).count();
-        return String.format("%d pending files, %d touched by AI agents. Review from the top.",
-                report.reviewItems().size(), agentFiles);
+        long high = report.reviewItems().stream().filter(item -> item.level() == ReviewLevel.HIGH).count();
+        return String.format("%d pending files, %d touched by AI agents, %d of high priority. Review from the top.",
+                report.reviewItems().size(), agentFiles, high);
     }
 
     @Override

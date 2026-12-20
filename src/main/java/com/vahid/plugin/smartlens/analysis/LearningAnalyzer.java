@@ -27,8 +27,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Compares the skills an AI agent used with the developer's own vocabulary (built from their commits)
- * and reports the ones that are new to the developer. Imports of the project's own packages are not skills.
+ * Compares the features an AI agent used with the developer's own vocabulary (built from their commits)
+ * and reports the ones that are new to the developer. Imports of the project's own packages are not features to learn.
  */
 public final class LearningAnalyzer {
     private final FeatureExtractor featureExtractor;
