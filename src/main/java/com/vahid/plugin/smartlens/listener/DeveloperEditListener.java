@@ -26,14 +26,18 @@ import com.vahid.plugin.smartlens.service.AttributionService;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Attributes edits made through the IDE editor to the developer.
- * Document reloads triggered by an external (agent) change are skipped.
+ * Records edits made through the IDE editor (by the developer, or by an agent working through the editor).
+ * Document reloads triggered by a change on disk are skipped.
  */
 public class DeveloperEditListener implements DocumentListener {
 
     @Override
     public void documentChanged(@NotNull DocumentEvent event) {
         Document document = event.getDocument();
+        // The IDE reloading a document after a change on disk is not developer typing
+        if (DocumentReloadListener.isReloading(document)) {
+            return;
+        }
         VirtualFile file = FileDocumentManager.getInstance().getFile(document);
         if (file == null || !file.isInLocalFileSystem()) {
             return;
@@ -42,9 +46,8 @@ public class DeveloperEditListener implements DocumentListener {
             if (project == null || project.isDisposed()) {
                 continue;
             }
-            AttributionService attributionService = AttributionService.getInstance(project);
-            if (!attributionService.isRecentlyExternallyChanged(file.getPath()) && ProjectFiles.isTrackable(project, file)) {
-                attributionService.recordDeveloperEdit(file.getPath());
+            if (ProjectFiles.isTrackable(project, file)) {
+                AttributionService.getInstance(project).recordDeveloperEdit(file.getPath());
             }
         }
     }

@@ -83,6 +83,18 @@ public class SmartLensEndToEndTest extends SmartLensRepositoryTestCase {
     }
 
     public void test_given_agentAndDeveloperEdits_when_analyzed_then_reportAndToolWindowReflectThem() throws Exception {
+        // Heuristic mode: the hook log written below is only an extra signal (hook mode: see AttributionScenarioStudy)
+        com.vahid.plugin.smartlens.config.SmartLensState settings = com.vahid.plugin.smartlens.config.SmartLensState.getInstance();
+        boolean previousUseAgentHooks = settings.useAgentHooks;
+        settings.useAgentHooks = false;
+        try {
+            runHeuristicScenario();
+        } finally {
+            settings.useAgentHooks = previousUseAgentHooks;
+        }
+    }
+
+    private void runHeuristicScenario() throws Exception {
         // Agent (outside the IDE) rewrites a file whose document is loaded, so the IDE reloads it
         VirtualFile agentFile = root.findChild("Agent.java");
         assertNotNull(FileDocumentManager.getInstance().getDocument(agentFile));

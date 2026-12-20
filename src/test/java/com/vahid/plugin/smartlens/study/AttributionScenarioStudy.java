@@ -18,6 +18,7 @@ package com.vahid.plugin.smartlens.study;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.util.TimeoutUtil;
 import com.vahid.plugin.smartlens.SmartLensRepositoryTestCase;
+import com.vahid.plugin.smartlens.config.SmartLensState;
 import com.vahid.plugin.smartlens.dto.ReviewItemDto;
 import com.vahid.plugin.smartlens.dto.SmartLensReportDto;
 
@@ -46,7 +47,15 @@ public class AttributionScenarioStudy extends SmartLensRepositoryTestCase {
     }
 
     protected String variant() {
-        return "default";
+        return "heuristics";
+    }
+
+    /**
+     * Whether the simulated agents report their edits through the SmartLens hook, as Claude Code or Codex do once
+     * the hook is installed (the hook log is then the primary signal).
+     */
+    protected boolean agentsUseHooks() {
+        return false;
     }
 
     @Override
@@ -68,6 +77,26 @@ public class AttributionScenarioStudy extends SmartLensRepositoryTestCase {
     }
 
     public void test_scenarios() throws Exception {
+        SmartLensState settings = SmartLensState.getInstance();
+        boolean previousUseAgentHooks = settings.useAgentHooks;
+        settings.useAgentHooks = agentsUseHooks();
+        try {
+            runScenarios();
+        } finally {
+            settings.useAgentHooks = previousUseAgentHooks;
+        }
+    }
+
+    private void runScenarios() throws Exception {
+        // First: a hooked agent's shell command explains disk changes in the minutes before it, not after it
+        scenario("C10.java", "Agent edits a file via a shell command", "AGENT", () -> {
+            writeOnDisk("C10.java", Files.readString(base.resolve("C10.java")) + "// changed by a shell command\n");
+            refreshFromDisk();
+            if (agentsUseHooks()) {
+                appendHookLine("{\"agent\": \"claude-code\", \"tool\": \"Bash\", \"ts\": " + (System.currentTimeMillis() / 1000) + "}");
+            }
+        });
+        TimeoutUtil.sleep(3_000);
         scenario("C1.java", "Agent edits a file that is not open", "AGENT",
                 () -> agentEdit("C1.java"));
         scenario("C2.java", "Agent edits a file open in the editor (IDE reloads it)", "AGENT", () -> {
@@ -98,7 +127,7 @@ public class AttributionScenarioStudy extends SmartLensRepositoryTestCase {
             appendHookEntry("C8.java");
         });
         scenario("C9.java", "Developer runs an external formatter", "DEVELOPER",
-                () -> agentEdit("C9.java"));
+                () -> toolEdit("C9.java"));
         scenario("build/Gen.java", "Agent edits a git-ignored file", "not reported",
                 () -> agentEdit("build/Gen.java"));
         // Git operations last: the quiet period must not hide the agent edits above
@@ -136,18 +165,37 @@ public class AttributionScenarioStudy extends SmartLensRepositoryTestCase {
         action.run();
     }
 
+    /**
+     * A tool that is not an agent (formatter, code generator) writes the file on disk; it reports to no hook.
+     */
+    private void toolEdit(String relativePath) throws Exception {
+        Path path = base.resolve(relativePath);
+        writeOnDisk(relativePath, Files.readString(path) + "// reformatted outside the IDE\n");
+        refreshFromDisk();
+    }
+
+    /**
+     * An agent writes the file on disk; with hooks, its PostToolUse hook then logs the edit.
+     */
     private void agentEdit(String relativePath) throws Exception {
         Path path = base.resolve(relativePath);
         String previous = Files.exists(path) ? Files.readString(path) : "";
         writeOnDisk(relativePath, previous + "// changed outside the IDE\n");
         refreshFromDisk();
+        if (agentsUseHooks()) {
+            appendHookEntry(relativePath);
+        }
     }
 
     private void appendHookEntry(String relativePath) throws Exception {
+        appendHookLine("{\"file\": \"" + relativePath + "\", \"agent\": \"assistant\", \"tool\": \"Edit\", \"ts\": "
+                + (System.currentTimeMillis() / 1000) + "}");
+    }
+
+    private void appendHookLine(String line) throws Exception {
         Path log = base.resolve(".smartlens/agent-edits.jsonl");
         String previous = Files.exists(log) ? Files.readString(log) : "";
-        writeOnDisk(".smartlens/agent-edits.jsonl", previous
-                + "{\"file\": \"" + relativePath + "\", \"agent\": \"assistant\", \"ts\": " + (System.currentTimeMillis() / 1000) + "}\n");
+        writeOnDisk(".smartlens/agent-edits.jsonl", previous + line + "\n");
         refreshFromDisk();
     }
 

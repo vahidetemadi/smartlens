@@ -41,6 +41,8 @@ public final class SmartLensState implements PersistentStateComponent<SmartLensS
     public String hookLogPath = DEFAULT_HOOK_LOG_PATH;
     public String codeExtensions = DEFAULT_CODE_EXTENSIONS;
     public String developerAliases = "";
+    /** When the agent hook log exists, attribution follows it (see OriginClassifier); otherwise it is an extra signal. */
+    public boolean useAgentHooks = true;
     public int historyDepth = 300;
     public int vcsQuietSeconds = 5;
 

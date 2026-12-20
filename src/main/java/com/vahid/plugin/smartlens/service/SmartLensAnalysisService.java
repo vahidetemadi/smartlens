@@ -29,11 +29,13 @@ import com.vahid.plugin.smartlens.analysis.FeatureExtractor;
 import com.vahid.plugin.smartlens.analysis.FileHistoryStats;
 import com.vahid.plugin.smartlens.analysis.HookLogReader;
 import com.vahid.plugin.smartlens.analysis.LearningAnalyzer;
+import com.vahid.plugin.smartlens.analysis.OriginClassifier;
 import com.vahid.plugin.smartlens.analysis.ReviewPrioritizer;
 import com.vahid.plugin.smartlens.analysis.RiskScorer;
 import com.vahid.plugin.smartlens.config.SmartLensState;
 import com.vahid.plugin.smartlens.dto.AgentHookEntryDto;
 import com.vahid.plugin.smartlens.dto.CommitInfoDto;
+import com.vahid.plugin.smartlens.dto.EditTimelineDto;
 import com.vahid.plugin.smartlens.dto.FileChangeDto;
 import com.vahid.plugin.smartlens.dto.HotspotDto;
 import com.vahid.plugin.smartlens.dto.ReviewItemDto;
@@ -171,14 +173,29 @@ public final class SmartLensAnalysisService {
 
         // Attribution of pending changes: listeners + agent hook log
         progressIndicator.setText("Attributing pending changes");
-        Set<String> hookReportedPaths = hookReportedPaths(settings, headTimeByRoot);
+        List<AgentHookEntryDto> hookEntries = recentHookEntries(settings, headTimeByRoot);
+        boolean hookMode = settings.useAgentHooks && hookLogFile(settings).map(log -> Files.isRegularFile(Path.of(log))).orElse(false);
+        Map<String, List<Long>> fileHooks = new HashMap<>();
+        List<Long> shellActivity = new ArrayList<>();
+        for (AgentHookEntryDto entry : hookEntries) {
+            long millis = entry.epochSeconds() * 1_000L;
+            if (entry.hasFile()) {
+                fileHooks.computeIfAbsent(entry.path(), k -> new ArrayList<>()).add(millis);
+            } else {
+                shellActivity.add(millis);
+            }
+        }
         Set<String> pendingPaths = new HashSet<>();
         pendingChanges.forEach(change -> pendingPaths.add(change.path()));
         attributionService.retainOnly(pendingPaths);
 
         Map<String, ChangeOrigin> pendingOrigins = new HashMap<>();
         for (FileChangeDto change : pendingChanges) {
-            pendingOrigins.put(change.path(), attributionService.origin(change.path(), hookReportedPaths.contains(change.path())));
+            EditTimelineDto timeline = attributionService.timeline(change.path());
+            List<Long> hooksOfFile = fileHooks.getOrDefault(change.path(), List.of());
+            pendingOrigins.put(change.path(), hookMode
+                    ? OriginClassifier.withHooks(timeline, hooksOfFile, shellActivity)
+                    : OriginClassifier.heuristic(timeline, !hooksOfFile.isEmpty()));
         }
 
         // History: per-file stats and the two vocabularies (developer vs. agent)
@@ -259,25 +276,29 @@ public final class SmartLensAnalysisService {
                 .toList();
     }
 
-    private Set<String> hookReportedPaths(SmartLensState settings, Map<String, Long> headTimeByRoot) {
+    /**
+     * @return hook log entries that concern pending changes: newer than the last commit of their repository
+     *         (entries without a file: newer than the oldest last commit), or without a timestamp
+     */
+    private List<AgentHookEntryDto> recentHookEntries(SmartLensState settings, Map<String, Long> headTimeByRoot) {
         String basePath = project.getBasePath();
         if (basePath == null || settings.hookLogPath.isBlank()) {
-            return Set.of();
+            return List.of();
         }
         Path base = Path.of(basePath);
-        Set<String> paths = new HashSet<>();
+        long oldestHead = headTimeByRoot.values().stream().mapToLong(Long::longValue).min().orElse(0L);
+        List<AgentHookEntryDto> entries = new ArrayList<>();
         for (AgentHookEntryDto entry : HookLogReader.read(base.resolve(settings.hookLogPath), base)) {
-            // Only edits newer than the last commit of the entry's repository concern pending changes
-            long headTime = headTimeByRoot.entrySet().stream()
+            long headTime = !entry.hasFile() ? oldestHead : headTimeByRoot.entrySet().stream()
                     .filter(root -> entry.path().startsWith(root.getKey() + "/"))
                     .mapToLong(Map.Entry::getValue)
                     .findFirst()
                     .orElse(0L);
             if (entry.epochSeconds() == 0L || entry.epochSeconds() >= headTime) {
-                paths.add(entry.path());
+                entries.add(entry);
             }
         }
-        return paths;
+        return entries;
     }
 
     /**

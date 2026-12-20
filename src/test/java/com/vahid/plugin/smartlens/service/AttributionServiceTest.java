@@ -16,7 +16,7 @@
 package com.vahid.plugin.smartlens.service;
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
-import com.vahid.plugin.smartlens.value.ChangeOrigin;
+import com.vahid.plugin.smartlens.dto.EditTimelineDto;
 
 import java.util.Set;
 
@@ -31,38 +31,39 @@ public class AttributionServiceTest extends BasePlatformTestCase {
         }
     }
 
-    public void test_given_agentAndDeveloperEdits_when_origin_then_classifiedPerFile() {
+    public void test_given_externalAndDeveloperEdits_when_timelineRequested_then_recordedPerFileAndKind() {
         AttributionService service = AttributionService.getInstance(getProject());
-        service.recordAgentEdit("/p/Agent.java");
-        service.recordAgentEdit("/p/Mixed.java");
-        service.recordDeveloperEdit("/p/Mixed.java");
-        service.recordDeveloperEdit("/p/Dev.java");
+        service.recordExternalChange("/p/A.java", false);
+        service.recordExternalChange("/p/A.java", true);
+        service.recordDeveloperEdit("/p/A.java");
+        // Typing within a second is one edit
+        service.recordDeveloperEdit("/p/A.java");
 
-        assertEquals(ChangeOrigin.AGENT, service.origin("/p/Agent.java", false));
-        assertEquals(ChangeOrigin.MIXED, service.origin("/p/Mixed.java", false));
-        assertEquals(ChangeOrigin.DEVELOPER, service.origin("/p/Dev.java", false));
-        assertEquals(ChangeOrigin.MIXED, service.origin("/p/Dev.java", true));
-        assertEquals(ChangeOrigin.UNKNOWN, service.origin("/p/Other.java", false));
+        EditTimelineDto timeline = service.timeline("/p/A.java");
+        assertEquals(1, timeline.externalChanges().size());
+        assertEquals(1, timeline.vcsChanges().size());
+        assertEquals(1, timeline.developerEdits().size());
+        assertEquals(EditTimelineDto.EMPTY, service.timeline("/p/Other.java"));
     }
 
     public void test_given_committedFiles_when_retainOnly_then_theirRecordsAreDropped() {
         AttributionService service = AttributionService.getInstance(getProject());
-        service.recordAgentEdit("/p/Committed.java");
-        service.recordAgentEdit("/p/Pending.java");
+        service.recordExternalChange("/p/Committed.java", false);
+        service.recordExternalChange("/p/Pending.java", false);
 
         service.retainOnly(Set.of("/p/Pending.java"));
 
-        assertEquals(ChangeOrigin.UNKNOWN, service.origin("/p/Committed.java", false));
-        assertEquals(ChangeOrigin.AGENT, service.origin("/p/Pending.java", false));
+        assertEquals(EditTimelineDto.EMPTY, service.timeline("/p/Committed.java"));
+        assertEquals(1, service.timeline("/p/Pending.java").externalChanges().size());
         assertEquals(Set.of("/p/Pending.java"), service.getState().records.keySet());
     }
 
-    public void test_given_externalChange_when_checkedImmediately_then_documentReloadIsNotDeveloperTyping() {
+    public void test_given_manyChanges_when_recorded_then_onlyTheLatestAreKept() {
         AttributionService service = AttributionService.getInstance(getProject());
-        service.markExternalChange("/p/A.java");
-
-        assertTrue(service.isRecentlyExternallyChanged("/p/A.java"));
-        assertFalse(service.isRecentlyExternallyChanged("/p/B.java"));
+        for (int i = 0; i < AttributionService.MAX_EVENTS_PER_FILE + 20; i++) {
+            service.recordExternalChange("/p/Busy.java", false);
+        }
+        assertEquals(AttributionService.MAX_EVENTS_PER_FILE, service.timeline("/p/Busy.java").externalChanges().size());
     }
 
     public void test_given_vcsOperation_when_marked_then_quietPeriodIsActive() {

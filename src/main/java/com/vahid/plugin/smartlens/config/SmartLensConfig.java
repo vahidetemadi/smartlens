@@ -18,6 +18,7 @@ package com.vahid.plugin.smartlens.config;
 import com.intellij.openapi.options.Configurable;
 import com.intellij.openapi.util.NlsContexts;
 import com.intellij.ui.JBIntSpinner;
+import com.intellij.ui.components.JBCheckBox;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBTextField;
 import com.intellij.util.ui.FormBuilder;
@@ -30,6 +31,7 @@ public class SmartLensConfig implements Configurable {
     private JPanel jPanel;
     private JBTextField agentPatternsField;
     private JBTextField hookLogPathField;
+    private JBCheckBox useAgentHooksBox;
     private JBTextField codeExtensionsField;
     private JBTextField developerAliasesField;
     private JBIntSpinner historyDepthSpinner;
@@ -44,6 +46,7 @@ public class SmartLensConfig implements Configurable {
     public @Nullable JComponent createComponent() {
         agentPatternsField = new JBTextField();
         hookLogPathField = new JBTextField();
+        useAgentHooksBox = new JBCheckBox("Use agent hooks as the primary signal when the hook log exists");
         codeExtensionsField = new JBTextField();
         developerAliasesField = new JBTextField();
         historyDepthSpinner = new JBIntSpinner(300, 10, 10_000, 50);
@@ -53,7 +56,9 @@ public class SmartLensConfig implements Configurable {
                 .addLabeledComponent("Agent identities (comma separated):", agentPatternsField)
                 .addComponentToRightColumn(comment("Matched against commit author and Co-authored-by trailers."))
                 .addLabeledComponent("Agent hook log (relative to project):", hookLogPathField)
-                .addComponentToRightColumn(comment("JSON lines {\"file\", \"agent\", \"ts\"} appended by agent hooks."))
+                .addComponentToRightColumn(comment("JSON lines appended by agent hooks (Tools | Set Up SmartLens Agent Hooks)."))
+                .addComponent(useAgentHooksBox)
+                .addComponentToRightColumn(comment("Disk changes that no hook reports are then counted as your own tools (formatter, Git)."))
                 .addLabeledComponent("Your other Git e-mails (comma separated):", developerAliasesField)
                 .addComponentToRightColumn(comment("Besides git config user.email; used to recognize your own commits."))
                 .addLabeledComponent("Code file extensions:", codeExtensionsField)
@@ -70,6 +75,7 @@ public class SmartLensConfig implements Configurable {
         SmartLensState state = SmartLensState.getInstance();
         return !agentPatternsField.getText().equals(state.agentPatterns)
                 || !hookLogPathField.getText().equals(state.hookLogPath)
+                || useAgentHooksBox.isSelected() != state.useAgentHooks
                 || !codeExtensionsField.getText().equals(state.codeExtensions)
                 || !developerAliasesField.getText().equals(state.developerAliases)
                 || historyDepthSpinner.getNumber() != state.historyDepth
@@ -81,6 +87,7 @@ public class SmartLensConfig implements Configurable {
         SmartLensState state = SmartLensState.getInstance();
         state.agentPatterns = agentPatternsField.getText().trim();
         state.hookLogPath = hookLogPathField.getText().trim();
+        state.useAgentHooks = useAgentHooksBox.isSelected();
         state.codeExtensions = codeExtensionsField.getText().trim();
         state.developerAliases = developerAliasesField.getText().trim();
         state.historyDepth = historyDepthSpinner.getNumber();
@@ -92,6 +99,7 @@ public class SmartLensConfig implements Configurable {
         SmartLensState state = SmartLensState.getInstance();
         agentPatternsField.setText(state.agentPatterns);
         hookLogPathField.setText(state.hookLogPath);
+        useAgentHooksBox.setSelected(state.useAgentHooks);
         codeExtensionsField.setText(state.codeExtensions);
         developerAliasesField.setText(state.developerAliases);
         historyDepthSpinner.setNumber(state.historyDepth);
@@ -103,6 +111,7 @@ public class SmartLensConfig implements Configurable {
         jPanel = null;
         agentPatternsField = null;
         hookLogPathField = null;
+        useAgentHooksBox = null;
         codeExtensionsField = null;
         developerAliasesField = null;
         historyDepthSpinner = null;

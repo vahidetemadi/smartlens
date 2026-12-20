@@ -39,6 +39,11 @@
         <editorFactoryDocumentListener implementation="com.vahid.plugin.smartlens.listener.DeveloperEditListener"/>
     </extensions>
 
+    <applicationListeners>
+        <listener class="com.vahid.plugin.smartlens.listener.DocumentReloadListener"
+                  topic="com.intellij.openapi.fileEditor.FileDocumentManagerListener"/>
+    </applicationListeners>
+
     <projectListeners>
         <listener class="com.vahid.plugin.smartlens.listener.ExternalChangeListener"
                   topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
@@ -52,6 +57,13 @@
                 text="SmartLens"
                 description="Open SmartLens: learn from, review and assess changes made by AI agents"
                 icon="/icons/smartLens.svg">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+
+        <action id="com.vahid.plugin.smartlens.action.SetUpAgentHooksAction"
+                class="com.vahid.plugin.smartlens.action.SetUpAgentHooksAction"
+                text="Set Up SmartLens Agent Hooks…"
+                description="Install the SmartLens hook for Claude Code and copy the Codex configuration, for precise attribution">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
 

@@ -28,8 +28,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Attributes files that changed on disk from outside the IDE (a VFS refresh) to an AI agent.
- * Changes made by Git itself (checkout, rebase, merge, ...) are skipped.
+ * Records files that changed on disk from outside the IDE (a VFS refresh): AI agents, or the developer's own tools.
+ * Changes made while Git itself is working (checkout, rebase, merge, ...) are recorded separately.
  */
 public class ExternalChangeListener implements BulkFileListener {
     private static final Set<String> GIT_STATE_FILES =
@@ -48,14 +48,8 @@ public class ExternalChangeListener implements BulkFileListener {
         }
         AttributionService attributionService = AttributionService.getInstance(project);
         for (VFileEvent event : events) {
-            if (!event.isFromRefresh()) {
-                continue;
-            }
-            if (isGitStateChange(event.getPath())) {
+            if (event.isFromRefresh() && isGitStateChange(event.getPath())) {
                 attributionService.markVcsOperation();
-            } else if (event instanceof VFileContentChangeEvent) {
-                // The document of this file is about to be reloaded; that is not developer typing
-                attributionService.markExternalChange(event.getPath());
             }
         }
     }
@@ -66,16 +60,15 @@ public class ExternalChangeListener implements BulkFileListener {
             return;
         }
         AttributionService attributionService = AttributionService.getInstance(project);
-        if (attributionService.isInVcsQuietPeriod()) {
-            return;
-        }
+        // Changes made while Git is working are kept apart: the heuristic ignores them, hooks may still explain them
+        boolean duringVcsOperation = attributionService.isInVcsQuietPeriod();
         for (VFileEvent event : events) {
             if (!event.isFromRefresh() || !(event instanceof VFileContentChangeEvent || event instanceof VFileCreateEvent)) {
                 continue;
             }
             VirtualFile file = event.getFile();
             if (file != null && ProjectFiles.isTrackable(project, file)) {
-                attributionService.recordAgentEdit(file.getPath());
+                attributionService.recordExternalChange(file.getPath(), duringVcsOperation);
             }
         }
     }

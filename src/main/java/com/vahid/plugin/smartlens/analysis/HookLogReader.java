@@ -32,8 +32,13 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Reads the JSON-lines log that AI agents append to after editing a file, e.g. via a Claude Code PostToolUse hook:
- * <pre>{"file": "/abs/or/relative/path", "agent": "claude-code", "ts": 1760000000}</pre>
+ * Reads the JSON-lines log that AI agents append to after their tool calls, e.g. via a Claude Code or Codex
+ * PostToolUse hook (see {@code hooks/smartlens-hook.sh}):
+ * <pre>
+ * {"agent": "claude-code", "tool": "Edit", "ts": 1760000000, "file": "/abs/or/relative/path"}
+ * {"agent": "claude-code", "tool": "Bash", "ts": 1760000005}
+ * </pre>
+ * A line without a file records that the agent ran a command (which may have changed files on disk).
  */
 public final class HookLogReader {
     private static final Logger LOG = Logger.getInstance(HookLogReader.class);
@@ -73,13 +78,16 @@ public final class HookLogReader {
             }
             JsonObject json = element.getAsJsonObject();
             String file = Optional.ofNullable(string(json, "file")).orElse(string(json, "path"));
-            if (file == null || file.isBlank()) {
+            String tool = Optional.ofNullable(string(json, "tool")).orElse("");
+            boolean hasFile = file != null && !file.isBlank();
+            // A line needs a file, or a tool (an agent call without a file, e.g. a shell command)
+            if (!hasFile && tool.isBlank()) {
                 return Optional.empty();
             }
-            String path = projectBase.resolve(file).normalize().toString().replace('\\', '/');
+            String path = hasFile ? projectBase.resolve(file).normalize().toString().replace('\\', '/') : null;
             String agent = Optional.ofNullable(string(json, "agent")).orElse("agent");
             long epochSeconds = json.has("ts") && json.get("ts").isJsonPrimitive() ? json.get("ts").getAsLong() : 0L;
-            return Optional.of(new AgentHookEntryDto(path, agent, epochSeconds));
+            return Optional.of(new AgentHookEntryDto(path, agent, tool, epochSeconds));
         } catch (JsonParseException | IllegalStateException | NumberFormatException | java.nio.file.InvalidPathException e) {
             return Optional.empty();
         }

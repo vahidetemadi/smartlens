@@ -15,12 +15,19 @@
  */
 package com.vahid.plugin.smartlens.dto;
 
+import org.jetbrains.annotations.Nullable;
+
 /**
- * One line of the agent hook log, written by an AI agent after it edited a file.
+ * One line of the agent hook log, written by an AI agent after one of its tool calls.
  *
- * @param path         absolute, system-independent path of the edited file
+ * @param path         absolute, system-independent path of the edited file; null for a call without a file
+ *                     (e.g. a shell command), which still shows that the agent was active at that time
  * @param agent        name of the agent, e.g. "claude-code"
- * @param epochSeconds time of the edit, 0 when the agent did not report one
+ * @param tool         name of the agent's tool, e.g. "Edit" or "Bash"; empty when the agent did not report it
+ * @param epochSeconds time of the call, 0 when the agent did not report one
  */
-public record AgentHookEntryDto(String path, String agent, long epochSeconds) {
+public record AgentHookEntryDto(@Nullable String path, String agent, String tool, long epochSeconds) {
+    public boolean hasFile() {
+        return path != null;
+    }
 }

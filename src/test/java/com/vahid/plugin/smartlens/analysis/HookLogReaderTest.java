@@ -38,14 +38,17 @@ class HookLogReaderTest {
                 "not json",
                 "[1, 2]",
                 "{\"agent\": \"no-file\"}",
+                "{\"agent\": \"claude-code\", \"tool\": \"Bash\", \"ts\": 1700000005}",
                 ""));
 
         List<AgentHookEntryDto> entries = HookLogReader.read(log, base);
 
         String root = base.toString().replace('\\', '/');
         assertThat(entries).containsExactly(
-                new AgentHookEntryDto(root + "/src/A.java", "claude-code", 1700000000L),
-                new AgentHookEntryDto(root + "/B.java", "agent", 0L));
+                new AgentHookEntryDto(root + "/src/A.java", "claude-code", "", 1700000000L),
+                new AgentHookEntryDto(root + "/B.java", "agent", "", 0L),
+                new AgentHookEntryDto(null, "claude-code", "Bash", 1700000005L));
+        assertThat(entries.get(2).hasFile()).isFalse();
     }
 
     @Test
