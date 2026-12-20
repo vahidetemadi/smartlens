@@ -17,7 +17,6 @@ The `[Unreleased]` section is shown as the plugin's change notes and is renamed 
   changes the edit tools do not report.
 
 ### Changed
-- "Skills" are now called "features" (APIs, language features, annotations), to avoid confusion with agent skills.
 - Overview shows three headline numbers, one per view; the agent-assisted commit share moved out of the dashboard.
 
 ### Fixed

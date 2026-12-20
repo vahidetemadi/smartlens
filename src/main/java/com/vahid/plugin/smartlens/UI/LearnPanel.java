@@ -30,12 +30,12 @@ public class LearnPanel extends ReportTablePanel<LearningItemDto> {
     @SuppressWarnings("unchecked")
     public LearnPanel(Project project) {
         super(project, new ColumnInfo[]{
-                TableColumns.<LearningItemDto>text("Feature", LearningItemDto::feature),
+                TableColumns.<LearningItemDto>text("Skill", LearningItemDto::feature),
                 TableColumns.<LearningItemDto>text("Category", item -> item.category().getDisplayName()),
                 TableColumns.<LearningItemDto>number("Uses by agent", LearningItemDto::occurrences),
                 TableColumns.<LearningItemDto>text("What it is", LearningItemDto::description),
                 TableColumns.<LearningItemDto>text("Example", item -> item.source() + " · " + displayPath(project, item.examplePath()))
-        }, "No new features found yet. Let an AI agent work on the project, then refresh.");
+        }, "No new skills found yet. Let an AI agent work on the project, then refresh.");
     }
 
     @Override
@@ -45,7 +45,7 @@ public class LearnPanel extends ReportTablePanel<LearningItemDto> {
 
     @Override
     protected String summary(SmartLensReportDto report) {
-        return String.format("%d features used by AI agents are new to you (%d of %d commits were agent-assisted)",
+        return String.format("%d skills used by AI agents are new to you (%d of %d commits were agent-assisted)",
                 report.learningItems().size(), report.agentCommits(), report.analyzedCommits());
     }
 

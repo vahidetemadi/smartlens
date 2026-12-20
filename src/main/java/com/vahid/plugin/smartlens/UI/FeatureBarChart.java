@@ -51,7 +51,7 @@ class FeatureBarChart extends ChartComponent<LearningItemDto> {
     @Override
     protected void paintChart(Graphics2D g, int width, int height) {
         if (items.isEmpty()) {
-            paintEmpty(g, width, height, "No new features found");
+            paintEmpty(g, width, height, "No new skills found");
             return;
         }
         FontMetrics metrics = g.getFontMetrics();

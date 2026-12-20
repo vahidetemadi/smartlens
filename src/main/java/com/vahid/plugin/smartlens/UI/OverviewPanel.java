@@ -30,7 +30,7 @@ import java.awt.*;
  */
 public class OverviewPanel extends SimpleToolWindowPanel implements ReportView {
     private final StatTile pendingTile = new StatTile("Pending files");
-    private final StatTile featuresTile = new StatTile("New features to learn");
+    private final StatTile featuresTile = new StatTile("New skills to learn");
     private final StatTile hotspotTile = new StatTile("Hotspots under AI edit");
     private final OriginBarChart originChart = new OriginBarChart();
     private final FeatureBarChart featureChart;
@@ -53,7 +53,7 @@ public class OverviewPanel extends SimpleToolWindowPanel implements ReportView {
         JPanel leftColumn = new JPanel(new BorderLayout(0, gap));
         leftColumn.setOpaque(false);
         leftColumn.add(new ChartCard("Pending changes by origin", originChart), BorderLayout.NORTH);
-        leftColumn.add(new ChartCard("New features most used by agents", featureChart), BorderLayout.CENTER);
+        leftColumn.add(new ChartCard("New skills most used by agents", featureChart), BorderLayout.CENTER);
 
         JPanel charts = new JPanel(new GridLayout(1, 2, gap, 0));
         charts.setOpaque(false);
