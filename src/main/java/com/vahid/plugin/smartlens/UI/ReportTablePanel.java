@@ -18,7 +18,7 @@ package com.vahid.plugin.smartlens.UI;
 import com.intellij.openapi.actionSystem.ActionGroup;
 import com.intellij.openapi.actionSystem.ActionManager;
 import com.intellij.openapi.actionSystem.ActionToolbar;
-import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.fileEditor.OpenFileDescriptor;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.SimpleToolWindowPanel;
 import com.intellij.openapi.util.io.FileUtil;
@@ -132,7 +132,9 @@ public abstract class ReportTablePanel<T> extends SimpleToolWindowPanel implemen
     static void openFile(Project project, String path) {
         VirtualFile file = LocalFileSystem.getInstance().findFileByPath(path);
         if (file != null) {
-            FileEditorManager.getInstance(project).openFile(file, true);
+            // OpenFileDescriptor is not deprecated in any supported IDE; FileEditorManager.openFile(file, boolean) is
+            // deprecated since 2026.3 and its replacement (requestOpenFile) does not exist before 2026.3
+            new OpenFileDescriptor(project, file).navigate(true);
         }
     }
 }

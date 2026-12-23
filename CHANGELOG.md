@@ -25,6 +25,13 @@ The `[Unreleased]` section is shown as the plugin's change notes and is renamed 
 
 ### Removed
 
+## 0.2.1 - 2026-12-23
+
+### Fixed
+
+- Opening a file from a SmartLens view no longer uses `FileEditorManager.openFile(VirtualFile, boolean)`, which is
+  deprecated in IntelliJ IDEA 2026.3 (Marketplace verification warning).
+
 ## 0.2.0 - 2026-11-01
 
 ### Added
